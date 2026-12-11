@@ -9,7 +9,10 @@
   "autoload": {
     "psr-4": {
       "Pw6\\ChrootFixer\\": "src/"
-    }
+    },
+    "files": [
+      "src/DrushDrupalFinder.php"
+    ]
   },
   "extra": {
     "class": "Pw6\\ChrootFixer\\Plugin"
