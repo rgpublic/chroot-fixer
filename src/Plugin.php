@@ -28,6 +28,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $io = $event->getIO();
         $composer = $event->getComposer();
         $vendorDir = $composer->getConfig()->get('vendor-dir');
+        $projectRoot = dirname($vendorDir);
 
         $io->write("<info>ChrootFixer: normalizing static autoload paths</info>");
 
@@ -37,6 +38,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $composerDir . '/autoload_static.php',
             $composerDir . '/autoload_classmap.php',
             $composerDir . '/autoload_psr4.php',
+            $composerDir . '/autoload_files.php',
         ];
 
         foreach ($files as $file) {
@@ -52,6 +54,18 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $contents = preg_replace(
                 "#'/'\s*\.\s*'/+([^']+)'#",
                 "__D"."IR__ . '/../../$1'",
+                $contents
+            );
+
+            // Fix plain chroot paths: '/web/...'
+            $contents = preg_replace_callback(
+                "#(=>\s*|array\(|,\s*)'/([^'/][^']*)'#",
+                function ($match) use ($projectRoot) {
+                    if (!file_exists($projectRoot . '/' . $match[2])) {
+                        return $match[0];
+                    }
+                    return $match[1] . "__D"."IR__ . '/../../" . $match[2] . "'";
+                },
                 $contents
             );
 
